@@ -69,7 +69,11 @@ func NewDecimalFromString(s string) (*Decimal, int, error) {
 	}
 
 	value := new(big.Int).Mul(integerPart, precisionFactor)
-	if value.Sign() < 0 {
+	// Determine the sign from the original string, not from `value`: for a
+	// number in (-1, 0] the integer part is "-0", which big.Int stores as 0
+	// (sign lost), so value.Sign() would be 0 and the decimal part would be
+	// added as positive — turning "-0.5" into 0.5.
+	if integerPartStr[0] == '-' {
 		value = value.Sub(value, decimalPart)
 	} else {
 		value = value.Add(value, decimalPart)
